@@ -39,4 +39,5 @@ CREATE TABLE payment_events (id text PRIMARY KEY, received_at timestamptz DEFAUL
 CREATE TABLE order_events (
   id bigserial PRIMARY KEY, order_id uuid NOT NULL REFERENCES orders,
   type text NOT NULL, detail jsonb, at timestamptz DEFAULT now()
-);
+);ALTER TABLE orders ADD COLUMN IF NOT EXISTS drop_lat double precision, ADD COLUMN IF NOT EXISTS drop_lng double precision;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS drop_lat double precision, ADD COLUMN IF NOT EXISTS drop_lng double precision;
