@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { pool, tx } from '../../db/pool.js';
 import { auth } from '../../middleware/auth.js';
 import { AppError } from '../../lib/errors.js';
+import { queueDispatch } from '../../lib/queue.js';
 
 export const ordersRouter = Router();
 const id = z.string().uuid();
@@ -100,5 +101,6 @@ ordersRouter.post('/:id/status', auth('customer', 'restaurant', 'rider', 'admin'
     await c.query('INSERT INTO order_events(order_id,type) VALUES($1,$2)', [orderId, to]);
     return u;
   });
-  res.json(view(out));
+    if (to === 'READY') await queueDispatch(orderId);
+    res.json(view(out));
 });

@@ -6,6 +6,8 @@ import { authRouter } from './modules/auth/routes.js';
 import { evalRouter } from './modules/eval/routes.js';
 import { ordersRouter } from './modules/orders/routes.js';
 import { paymentsRouter } from './modules/payments/routes.js';
+import { ridersRouter } from './modules/riders/routes.js';
+import { startWorker } from './workers/dispatch.js';
 
 const app = express();
 app.use(helmet());
@@ -14,7 +16,9 @@ app.use(express.json({ limit: '100kb' }));
 app.get('/health', (_req, res) => { res.json({ ok: true }); });
 app.use('/api/auth', authRouter);
 app.use('/api/orders', ordersRouter);
+app.use('/api/riders', ridersRouter);
 if (env.ENABLE_EVAL === 'true') app.use('/api/eval', evalRouter);
 app.use(() => { throw new AppError(404, 'NOT_FOUND', 'Route not found'); });
 app.use(errorHandler);
+startWorker();
 app.listen(env.PORT, () => console.log(`listening on ${env.PORT}`));
