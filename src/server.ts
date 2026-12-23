@@ -11,6 +11,7 @@ import { startWorker } from './workers/dispatch.js';
 import { trackRouter } from './modules/orders/track.js';
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(helmet());
 app.use('/api/payments', paymentsRouter);
 app.use(express.json({ limit: '100kb' }));
