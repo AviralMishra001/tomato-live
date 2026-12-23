@@ -5,6 +5,7 @@ import { pool, tx } from '../../db/pool.js';
 import { auth } from '../../middleware/auth.js';
 import { AppError } from '../../lib/errors.js';
 import { queueDispatch } from '../../lib/queue.js';
+import { redis } from '../../lib/redis.js';
 
 export const ordersRouter = Router();
 const id = z.string().uuid();
@@ -102,5 +103,8 @@ ordersRouter.post('/:id/status', auth('customer', 'restaurant', 'rider', 'admin'
     return u;
   });
     if (to === 'READY') await queueDispatch(orderId);
+    await redis.publish(`order:${orderId}`, JSON.stringify({ type: 'status', status: out.status, rider_id: out.rider_id }));
+    if ((to === 'DELIVERED' || to === 'CANCELLED') && out.rider_id)
+     await redis.srem(`rider:orders:${out.rider_id}`, orderId);
     res.json(view(out));
 });

@@ -22,6 +22,12 @@ ridersRouter.post('/:id/location', auth('rider'), async (req, res) => {
   await redis.pipeline()
     .geoadd('riders:geo', b.lng, b.lat, rid)
     .zadd('riders:seen', Date.now(), rid).exec();
+  const oids = await redis.smembers(`rider:orders:${rid}`);
+  if (oids.length) {
+    const p = redis.pipeline();
+    for (const o of oids) p.publish(`order:${o}`, JSON.stringify({ type: 'location', lat: b.lat, lng: b.lng }));
+    await p.exec();
+  }
   res.status(202).json({ ok: true });
 });
 
@@ -55,5 +61,7 @@ ridersRouter.post('/:id/offers/:offerId/accept', auth('rider'), async (req, res)
     }
     return { order_id: f.order_id, offer_id: oid, status: 'ACCEPTED' };
   });
+  await redis.sadd(`rider:orders:${rid}`, out.order_id);
+  await redis.publish(`order:${out.order_id}`, JSON.stringify({ type: 'assigned', rider_id: rid }));
   res.json(out);
 });
