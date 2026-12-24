@@ -2,6 +2,7 @@ import { Worker } from 'bullmq';
 import { pool, tx } from '../db/pool.js';
 import { redis, mkRedis } from '../lib/redis.js';
 import { queueDispatch, queueExpire } from '../lib/queue.js';
+import { surgeLevel } from '../lib/surge.js'; // surge
 import { env } from '../lib/env.js';
 
 async function dispatch(orderId: string) {
@@ -10,8 +11,9 @@ async function dispatch(orderId: string) {
      FROM orders o JOIN users u ON u.id=o.restaurant_id WHERE o.id=$1`, [orderId]);
   if (!o || o.status !== 'READY' || o.rider_id || o.lat == null) return;
 
+  const sg = await surgeLevel(); // surge: busy city means wider search radius
   const ids = await redis.call('GEOSEARCH', 'riders:geo', 'FROMLONLAT', o.lng, o.lat,
-    'BYRADIUS', env.DISPATCH_RADIUS_KM, 'km', 'ASC', 'COUNT', 30) as string[];
+    'BYRADIUS', env.DISPATCH_RADIUS_KM * sg.multiplier, 'km', 'ASC', 'COUNT', 30) as string[];
   if (!ids.length) return;
   const seen = await redis.call('ZMSCORE', 'riders:seen', ...ids) as (string | null)[];
   const cutoff = Date.now() - 60_000;
@@ -35,7 +37,7 @@ async function dispatch(orderId: string) {
         `INSERT INTO offers(order_id,rider_id,expires_at)
          VALUES($1,$2,now()+interval '30 seconds') RETURNING id`, [orderId, rid]);
       await c.query('INSERT INTO order_events(order_id,type,detail) VALUES($1,$2,$3)',
-        [orderId, 'OFFERED', { rider_id: rid }]);
+        [orderId, 'OFFERED', { rider_id: rid, surge: sg.multiplier }]); // surge
       return f.id as string;
     });
     if (r === 'stop') return;
@@ -63,7 +65,8 @@ async function sweep() {
   for (const s of stale) await expire(s.id);
   const { rows } = await pool.query(
     `SELECT id FROM orders o WHERE status='READY' AND rider_id IS NULL AND NOT EXISTS
-     (SELECT 1 FROM offers f WHERE f.order_id=o.id AND f.status IN ('PENDING','ACCEPTED'))`);
+     (SELECT 1 FROM offers f WHERE f.order_id=o.id AND f.status IN ('PENDING','ACCEPTED'))
+     ORDER BY o.created_at`); // surge: oldest orders first
   for (const r of rows) await queueDispatch(r.id);
   const old = await redis.zrangebyscore('riders:seen', '-inf', Date.now() - 60_000);
   if (old.length) await redis.pipeline().zrem('riders:seen', ...old).zrem('riders:geo', ...old).exec();
