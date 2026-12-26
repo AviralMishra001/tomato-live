@@ -22,6 +22,7 @@ app.set('trust proxy', 1);
 app.get('/openapi.json', (_req, res) => { res.json(openapi); });
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi as any)); // before helmet, Swagger UI needs inline scripts
 app.use(helmet());
+app.use(express.static('public'));
 app.use(cors({ origin: env.FRONTEND_ORIGIN ? env.FRONTEND_ORIGIN.split(',') : true }));
 app.use('/api/payments', paymentsRouter); // raw body, must stay before express.json
 app.use(express.json({ limit: '100kb' }));

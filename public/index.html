@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomato Live</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>Tomato Live</div>
+  <nav>
+    <button class="tab on" data-view="live">Live demo</button>
+    <button class="tab" data-view="ops">Ops</button>
+    <a href="/docs">API docs</a>
+  </nav>
+</header>
+<main>
+  <section id="live" class="view">
+    <h1>Food, tracked<br>to the second.</h1>
+    <p class="sub">Dispatch, rider offers and a live ETA, running on the real API. Press start and watch one order travel from kitchen to door.</p>
+    <button id="start" class="btn">Start live demo</button><span id="hint"></span>
+    <div class="grid">
+      <div class="card">
+        <div class="label">Estimated arrival</div>
+        <div class="eta"><span id="eta">–</span><span id="etaUnit"></span></div>
+        <div id="status" class="status">Waiting to start</div>
+        <ol id="steps" class="steps"></ol>
+      </div>
+      <div class="card map">
+        <svg viewBox="0 0 600 360" role="img" aria-label="Live map">
+          <line id="route" x1="0" y1="0" x2="0" y2="0" visibility="hidden"/>
+          <g id="pRest" class="pk" visibility="hidden"><circle r="9"/><text y="28">Kitchen</text></g>
+          <g id="pDrop" class="pd" visibility="hidden"><circle r="9"/><text y="28">You</text></g>
+          <g id="pRider" class="pz" visibility="hidden"><circle class="pulse" r="9"/><circle r="9"/><text y="28">Rider</text></g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section id="ops" class="view" hidden>
+    <h1>Operations</h1>
+    <p class="sub">Live delay reasons and surge level. Sign in as admin.</p>
+    <div id="loginBox" class="row">
+      <input id="em" type="email" placeholder="Admin email">
+      <input id="pw" type="password" placeholder="Password">
+      <button id="login" class="btn">Sign in</button>
+      <span id="loginErr" class="mut"></span>
+    </div>
+    <div id="dash" hidden>
+      <div class="grid3">
+        <div class="card"><div class="label">Waiting orders</div><div class="big" id="sWait">0</div></div>
+        <div class="card"><div class="label">Online riders</div><div class="big" id="sRiders">0</div></div>
+        <div class="card"><div class="label">Surge</div><div class="big" id="sMult">1×</div></div>
+      </div>
+      <div class="card sp"><div class="label">Active orders by reason</div><div id="chips"></div></div>
+      <div class="card sp"><div class="label">Delayed orders</div><div id="late"></div></div>
+    </div>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

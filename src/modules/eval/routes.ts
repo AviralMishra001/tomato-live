@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { tx } from '../../db/pool.js';
 import { sign, type Role } from '../../middleware/auth.js';
+import { AppError } from '../../lib/errors.js';
+import { startDemo } from './demo.js';
 
 export const evalRouter = Router();
 const count = z.number().int().min(0).max(500).default(0);
@@ -34,4 +36,8 @@ evalRouter.post('/actors', async (req, res) => {
     };
   });
   res.status(201).json(out);
+});
+evalRouter.post('/demo', async (_req, res) => {
+  try { res.status(201).json(await startDemo()); }
+  catch (e) { console.error(e); throw new AppError(503, 'DEMO_FAILED', 'Demo could not start, try again'); }
 });
